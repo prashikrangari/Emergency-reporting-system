@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Smart Emergency System</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: linear-gradient(to right, #1d4350, #a43931);
+}
+
+.container {
+    background: white;
+    width: 90%;
+    max-width: 500px;
+    margin: 50px auto;
+    padding: 25px;
+    border-radius: 10px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    background: red;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.hidden {
+    display: none;
+}
+
+.report-card {
+    background: #f2f2f2;
+    padding: 10px;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- LOGIN SECTION -->
+    <div id="loginSection">
+        <h2>🔐 Login with OTP</h2>
+        <input type="text" id="phone" placeholder="Enter Mobile Number">
+        <button onclick="generateOTP()">Generate OTP</button>
+
+        <div id="otpSection" class="hidden">
+            <input type="text" id="otpInput" placeholder="Enter OTP">
+            <button onclick="verifyOTP()">Verify OTP</button>
+        </div>
+    </div>
+
+    <!-- MAIN SECTION -->
+    <div id="mainSection" class="hidden">
+        <h2>🚨 Emergency Reporting</h2>
+
+        <form id="reportForm">
+            <input type="text" id="name" placeholder="Your Name" required>
+
+            <select id="category" required>
+                <option value="">Select Incident</option>
+                <option>Accident</option>
+                <option>Fire</option>
+                <option>Theft</option>
+                <option>Medical Emergency</option>
+            </select>
+
+            <textarea id="description" placeholder="Describe incident" required></textarea>
+
+            <button type="submit">Submit Report</button>
+        </form>
+
+        <button onclick="viewReports()">View Admin Dashboard</button>
+        <button onclick="logout()">Logout</button>
+
+        <div id="reports"></div>
+    </div>
+
+</div>
+
+<script>
+let generatedOTP = "";
+
+// GENERATE OTP
+function generateOTP() {
+    const phone = document.getElementById("phone").value;
+
+    if (phone.length < 10) {
+        alert("Enter valid mobile number");
+        return;
+    }
+
+    generatedOTP = Math.floor(1000 + Math.random() * 9000).toString();
+    alert("Demo OTP is: " + generatedOTP);
+
+    document.getElementById("otpSection").classList.remove("hidden");
+}
+
+// VERIFY OTP
+function verifyOTP() {
+    const enteredOTP = document.getElementById("otpInput").value;
+
+    if (enteredOTP === generatedOTP) {
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("mainSection").classList.remove("hidden");
+    } else {
+        alert("Incorrect OTP");
+    }
+}
+
+// LOGOUT
+function logout() {
+    document.getElementById("mainSection").classList.add("hidden");
+    document.getElementById("loginSection").classList.remove("hidden");
+}
+
+// REPORT SUBMIT
+document.getElementById("reportForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(position) {
+
+            const report = {
+                category: document.getElementById("category").value,
+                description: document.getElementById("description").value,
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude
+            };
+
+            let reports = JSON.parse(localStorage.getItem("reports")) || [];
+            reports.push(report);
+            localStorage.setItem("reports", JSON.stringify(reports));
+
+            alert("Report Submitted Successfully!");
+            document.getElementById("reportForm").reset();
+
+        }, function() {
+            alert("Allow location access.");
+        });
+    }
+});
+
+// VIEW REPORTS
+function viewReports() {
+    const reportsDiv = document.getElementById("reports");
+    reportsDiv.innerHTML = "<h3>Admin Dashboard</h3>";
+
+    let reports = JSON.parse(localStorage.getItem("reports")) || [];
+
+    if (reports.length === 0) {
+        reportsDiv.innerHTML += "<p>No reports yet.</p>";
+        return;
+    }
+
+    reports.forEach(r => {
+        reportsDiv.innerHTML += `
+            <div class="report-card">
+                <strong>${r.category}</strong><br>
+                ${r.description}<br>
+                📍 ${r.latitude}, ${r.longitude}
+            </div>
+        `;
+    });
+}
+</script>
+
+</body>
+</html>
